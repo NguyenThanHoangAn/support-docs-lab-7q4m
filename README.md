@@ -21,6 +21,8 @@ $env:GEMINI_STORE = Read-Host 'Paste the fileSearchStores/... name'
 
 The uploader creates a demo store. If you already have one, skip the upload and enter its existing name. The last command previews the delta without modifying the store.
 
+Run the offline tests with `& $py -B -m unittest discover -s tests -v`.
+
 ## Chunking and daily sync
 
 Chunks are capped at **400 tokens** with up to **80 tokens of overlap**. The short windows keep retrieval focused on specific instructions, while the overlap preserves context across split steps. Sync compares SHA-256 hashes after normalizing line endings. It uploads new or changed articles, verifies replacements are indexed, then removes the superseded versions.
