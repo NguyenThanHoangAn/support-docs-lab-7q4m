@@ -1,0 +1,62 @@
+name: OptiBot Daily Sync
+
+on:
+  schedule:
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply delta changes to Gemini"
+        type: boolean
+        default: false
+      article_limit:
+        description: "Maximum source articles (0 = all)"
+        type: string
+        default: "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: optibot-daily-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container
+        shell: bash
+        run: docker build -t optibot-daily:local . 2>&1 | tee optibot-daily.log
+      - name: Scrape and sync
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_STORE: ${{ vars.GEMINI_STORE }}
+          EVENT_NAME: ${{ github.event_name }}
+          APPLY_INPUT: ${{ inputs.apply }}
+          SCHEDULE_APPLY: ${{ vars.DAILY_SYNC_APPLY }}
+          ARTICLE_LIMIT: ${{ inputs.article_limit }}
+        run: |
+          args=(--limit 30)
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            if [[ "$SCHEDULE_APPLY" == "true" ]]; then
+              args=(--limit 0 --apply)
+            fi
+          else
+            args=(--limit "${ARTICLE_LIMIT:-30}")
+            if [[ "$APPLY_INPUT" == "true" ]]; then
+              args+=(--apply)
+            fi
+          fi
+          docker run --rm --env GEMINI_API_KEY --env GEMINI_STORE optibot-daily:local "${args[@]}" 2>&1 | tee -a optibot-daily.log
+      - name: Save run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: optibot-daily-log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: optibot-daily.log
+          if-no-files-found: warn
+          retention-days: 30

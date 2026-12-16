@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!.dockerignore
+!requirements-daily.txt
+!requirements-gemini.txt
+!daily_job.py
+!scraper.py
+!delta_gemini.py
+!uploader_gemini.py
+!uploader.py
+!gemini_baseline.json
